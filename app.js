@@ -15,7 +15,8 @@ const foodColumns = ["품목명", "생산지역", ...components.map(c => c.colum
 const productColumns = ["회사", "모델명", "인증연도", "기준단위", "인증값", "지표단위", "자료명", "출처URL", "수치표URL"];
 let foods = [];
 let products = [];
-
+const scenarioColumns = ["scenario", "direct_m3_day", "power_kwh_day", "water_l_kwh"];
+const scenarioFmt = new Intl.NumberFormat("ko-KR", { minimumFractionDigits: 1, maximumFractionDigits: 2 });
 function externalLink(id, url) {
   const anchor = byId(id);
   try {
@@ -157,7 +158,97 @@ async function loadProducts() {
     put("product-load", "제품 CSV를 읽지 못했습니다. " + error.message);
   }
 }
+function scenarioNumber(raw, label) {
+  const value = coefficient(raw, label);
+  if (value === null) {
+    throw new Error(label + " 값이 비어 있습니다. 0 이상의 숫자를 입력해 주세요.");
+  }
+  return value;
+}
 
+function renderScenarioChart(rows) {
+  const svg = byId("scenario-chart");
+  const W = 560, H = 280;
+  const pad = { top: 28, right: 20, bottom: 44, left: 64 };
+  const plotW = W - pad.left - pad.right;
+  const plotH = H - pad.top - pad.bottom;
+
+  const maxTotal = Math.max(...rows.map(r => r.T), 0);
+  const yMax = maxTotal > 0 ? Math.ceil(maxTotal / 20) * 20 : 10;
+  const ticks = 4;
+  const parts = [];
+
+  // 세로축 단위
+  parts.push(`<text x="12" y="${pad.top - 10}" font-size="12" fill="#526158">단위: m³/일</text>`);
+
+  // 가로 눈금선 및 눈금 숫자
+  for (let i = 0; i <= ticks; i++) {
+    const val = (yMax / ticks) * i;
+    const y = pad.top + plotH - (val / yMax) * plotH;
+    parts.push(`<line x1="${pad.left}" y1="${y}" x2="${W - pad.right}" y2="${y}" stroke="#d7ddd1" stroke-width="1"/>`);
+    parts.push(`<text x="${pad.left - 8}" y="${y + 4}" text-anchor="end" font-size="12" fill="#526158">${scenarioFmt.format(val)}</text>`);
+  }
+
+  // 막대 그리기 (아래: 직접 소비 D, 위: 간접 소비 I)
+  const slotW = plotW / rows.length;
+  const barW = Math.min(72, slotW * 0.52);
+
+  rows.forEach((row, idx) => {
+    const x = pad.left + slotW * idx + (slotW - barW) / 2;
+    const hD = (row.D / yMax) * plotH;
+    const hI = (row.I / yMax) * plotH;
+    const yD = pad.top + plotH - hD;
+    const yI = yD - hI;
+
+    parts.push(`<rect x="${x}" y="${yD}" width="${barW}" height="${hD}" fill="#81d4e4"/>`);
+    parts.push(`<rect x="${x}" y="${yI}" width="${barW}" height="${hI}" fill="#bce174"/>`);
+    parts.push(`<text x="${x + barW / 2}" y="${yI - 6}" text-anchor="middle" font-size="12" font-weight="700" fill="#1b3028">${scenarioFmt.format(row.T)}</text>`);
+    parts.push(`<text x="${x + barW / 2}" y="${pad.top + plotH + 22}" text-anchor="middle" font-size="13" fill="#1b3028">${row.scenario}</text>`);
+  });
+
+  // x축 기준선
+  parts.push(`<line x1="${pad.left}" y1="${pad.top + plotH}" x2="${W - pad.right}" y2="${pad.top + plotH}" stroke="#526158" stroke-width="1.2"/>`);
+  svg.innerHTML = parts.join("");
+}
+
+async function loadScenarios() {
+  const status = byId("scenario-load");
+  const content = byId("scenario-content");
+  try {
+    const raw = await readTable("./data/scenarios.csv", scenarioColumns);
+    const rows = raw.map((row, i) => {
+      const name = row.scenario.trim();
+      if (!name) throw new Error((i + 1) + "번째 행의 scenario 이름이 비어 있습니다.");
+      const D = scenarioNumber(row.direct_m3_day, name + "의 direct_m3_day");
+      const E = scenarioNumber(row.power_kwh_day, name + "의 power_kwh_day");
+      const c = scenarioNumber(row.water_l_kwh, name + "의 water_l_kwh");
+      const I = (E * c) / 1000;
+      const T = D + I;
+      return { scenario: name, D, I, T };
+    });
+
+    const tbody = byId("scenario-tbody");
+    tbody.replaceChildren(...rows.map(r => {
+      const tr = document.createElement("tr");
+      tr.style.borderBottom = "1px solid var(--line)";
+      tr.innerHTML =
+        `<td style="text-align:left;padding:8px 6px;font-weight:600;">${r.scenario}</td>` +
+        `<td style="padding:8px 6px;">${scenarioFmt.format(r.D)}</td>` +
+        `<td style="padding:8px 6px;">${scenarioFmt.format(r.I)}</td>` +
+        `<td style="padding:8px 6px;font-weight:700;">${scenarioFmt.format(r.T)}</td>`;
+      return tr;
+    }));
+
+    renderScenarioChart(rows);
+    status.hidden = true;
+    content.hidden = false;
+  } catch (error) {
+    content.hidden = true;
+    status.hidden = false;
+    status.style.borderLeftColor = "var(--error)";
+    status.textContent = "시나리오 CSV 입력 오류: " + error.message;
+  }
+}
 const tabs = [byId("tab-food"), byId("tab-industry")];
 function activate(index) {
   tabs.forEach((tab, i) => {
