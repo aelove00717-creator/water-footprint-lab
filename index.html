@@ -115,6 +115,35 @@
         </form>
         <details class="disclosure"><summary>공시 소비량 확인</summary><p><strong id="reported-consumption">16,566</strong>천 m³/년 · 수자원 공시의 ‘국내’ 행, ‘2025’ 열</p></details>
       </section>
+      <section class="card balance" aria-labelledby="scenario-title">
+        <div>
+          <h2 id="scenario-title">하루 담수 소비 시나리오 비교</h2>
+          <p class="subtext">공장 직접 소비(D)와 구매 전력 간접 소비(I = E × c ÷ 1,000)의 합계(T = D + I)</p>
+        </div>
+        <p id="scenario-load" role="status" class="notice" style="margin-top:12px;">시나리오 자료를 불러오는 중입니다.</p>
+        <div id="scenario-content" hidden>
+          <div style="overflow-x:auto;margin-top:14px;">
+            <table style="width:100%;border-collapse:collapse;font-size:14px;text-align:right;">
+              <thead>
+                <tr style="border-bottom:2px solid var(--line);color:var(--muted);">
+                  <th style="text-align:left;padding:8px 6px;">시나리오</th>
+                  <th style="padding:8px 6px;">직접 소비 D (m³/일)</th>
+                  <th style="padding:8px 6px;">간접 소비 I (m³/일)</th>
+                  <th style="padding:8px 6px;">합계 T (m³/일)</th>
+                </tr>
+              </thead>
+              <tbody id="scenario-tbody"></tbody>
+            </table>
+          </div>
+          <div style="margin-top:18px;">
+            <div style="display:flex;gap:14px;font-size:13px;color:var(--muted);margin-bottom:6px;">
+              <span><i class="dot blue" style="display:inline-block;margin-right:5px;"></i>직접 소비 D</span>
+              <span><i class="dot green" style="display:inline-block;margin-right:5px;"></i>간접 소비 I</span>
+            </div>
+            <svg id="scenario-chart" viewBox="0 0 560 280" style="width:100%;max-width:560px;height:auto;display:block;" role="img" aria-label="시나리오별 하루 담수 소비 누적 막대그래프 (m³/일)"></svg>
+          </div>
+        </div>
+      </section>
     </section>
   </main>
 </body>
