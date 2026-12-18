@@ -300,6 +300,4 @@ byId("product-select").addEventListener("change", showProduct);
 byId("quantity").addEventListener("input", showProduct);
 loadFoods();
 loadProducts();
-loadFoods();
-loadProducts();
 loadScenarios();
